@@ -1,3 +1,4 @@
+use crate::config_file::JuliaupConfigVersion;
 use anyhow::{anyhow, bail, Context, Result};
 use console::style;
 use retry::{
@@ -47,6 +48,18 @@ pub fn resolve_julia_binary_path(base_path: &Path) -> Result<PathBuf> {
     Ok(base_path
         .join("bin")
         .join(format!("julia{}", std::env::consts::EXE_SUFFIX)))
+}
+
+/// Resolves the Julia binary of an installed version inside `juliauphome`.
+pub fn resolve_version_binary_path(
+    version: &JuliaupConfigVersion,
+    juliauphome: &Path,
+) -> Result<PathBuf> {
+    // Configurations written by older juliaup versions lack `binary_path`.
+    match version.binary_path {
+        Some(ref binary_path) => Ok(juliauphome.join(binary_path)),
+        None => resolve_julia_binary_path(&juliauphome.join(&version.path)),
+    }
 }
 
 static CUSTOM_SERVER_WARNING_SHOWN: OnceLock<()> = OnceLock::new();

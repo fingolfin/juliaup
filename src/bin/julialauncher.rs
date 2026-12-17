@@ -12,7 +12,9 @@ use juliaup::global_paths::get_paths;
 use juliaup::jsonstructs_versionsdb::JuliaupVersionDB;
 use juliaup::nightlies_db::load_nightlies_db;
 use juliaup::operations::is_valid_channel;
-use juliaup::utils::{print_juliaup_style, resolve_julia_binary_path, JuliaupMessageType};
+use juliaup::utils::{
+    print_juliaup_style, resolve_julia_binary_path, resolve_version_binary_path, JuliaupMessageType,
+};
 use juliaup::version_selection::get_auto_channel;
 use juliaup::versions_file::load_versions_db;
 #[cfg(not(windows))]
@@ -478,21 +480,14 @@ fn resolve_version_path(
 ) -> Result<PathBuf> {
     let config_dir = juliaupconfig_path.parent().unwrap(); // unwrap OK because there should always be a parent
 
-    // Use pre-computed binary_path if available (new installations),
-    // otherwise fall back to runtime resolution (backward compatibility)
-    let absolute_path = if let Some(ref binary_path) = version_info.binary_path {
-        config_dir.join(binary_path)
-    } else {
-        let base_path = config_dir.join(&version_info.path);
-        resolve_julia_binary_path(&base_path)?
-    }
-    .normalize()
-    .with_context(|| {
-        format!(
-            "Failed to normalize path for Julia binary, starting from `{}`.",
-            juliaupconfig_path.display()
-        )
-    })?;
+    let absolute_path = resolve_version_binary_path(version_info, config_dir)?
+        .normalize()
+        .with_context(|| {
+            format!(
+                "Failed to normalize path for Julia binary, starting from `{}`.",
+                juliaupconfig_path.display()
+            )
+        })?;
 
     Ok(absolute_path.into_path_buf())
 }

@@ -19,6 +19,7 @@ use crate::utils::get_julianightlies_base_url;
 use crate::utils::get_juliaprs_base_url;
 use crate::utils::get_juliaserver_base_url;
 use crate::utils::is_valid_julia_path;
+use crate::utils::resolve_version_binary_path;
 use crate::utils::retry_rename;
 use crate::utils::{print_juliaup_style, JuliaupMessageType};
 use crate::versions_file::load_versions_db;
@@ -965,10 +966,11 @@ pub fn download_version_to_temp(
     Ok(temp_dir)
 }
 
-/// Whether the configuration records `fullversion` and its folder exists.
+/// Whether the configuration records `fullversion` and its Julia binary exists.
 ///
-/// A recorded version whose folder is missing counts as not installed, so that
-/// it is downloaded again instead of a channel pointing at it.
+/// A recorded version whose binary is missing, for example because an antivirus
+/// quarantined `julia.exe`, counts as not installed, so that it is downloaded
+/// again instead of a channel pointing at it.
 pub fn is_version_installed(
     config_data: &JuliaupConfig,
     fullversion: &str,
@@ -977,7 +979,8 @@ pub fn is_version_installed(
     config_data
         .installed_versions
         .get(fullversion)
-        .is_some_and(|version| paths.juliauphome.join(&version.path).exists())
+        .and_then(|version| resolve_version_binary_path(version, &paths.juliauphome).ok())
+        .is_some_and(|binary| binary.exists())
 }
 
 /// Commits a version previously downloaded by [`download_version_to_temp`] into

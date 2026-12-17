@@ -230,3 +230,24 @@ fn command_add_downloads_version_whose_folder_is_missing() {
         .success()
         .stdout("1.6.7");
 }
+
+#[test]
+fn command_add_downloads_version_whose_executable_is_missing() {
+    let env = TestEnv::new();
+
+    // `1.6` and `1.6.7` resolve to the same version, so `1.6` keeps it recorded.
+    env.juliaup().args(["add", "1.6"]).assert().success();
+
+    // Its folder stays, as when an antivirus quarantines `julia.exe`.
+    let binary = env.installed_version_binary("1.6.7");
+    std::fs::remove_file(&binary).unwrap();
+
+    env.juliaup().args(["add", "1.6.7"]).assert().success();
+
+    assert!(binary.exists());
+    env.julia()
+        .args(["+1.6.7", "-e", "print(VERSION)"])
+        .assert()
+        .success()
+        .stdout("1.6.7");
+}

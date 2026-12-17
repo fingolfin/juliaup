@@ -85,6 +85,18 @@ impl TestEnv {
             .join("juliaup")
             .join(format!("julia-{}", self.installed_version_key(version)))
     }
+
+    /// Get the Julia executable of the installed version whose name starts
+    /// with `version`, from the `BinaryPath` the configuration records for it.
+    pub fn installed_version_binary(&self, version: &str) -> PathBuf {
+        let key = self.installed_version_key(version);
+        let config: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(self.config_path()).unwrap()).unwrap();
+        let binary_path = config["InstalledVersions"][&key]["BinaryPath"]
+            .as_str()
+            .unwrap_or_else(|| panic!("version {key} has no BinaryPath"));
+        self.depot_dir.path().join("juliaup").join(binary_path)
+    }
 }
 
 /// Copy an executable so that a test can run it from another directory.
